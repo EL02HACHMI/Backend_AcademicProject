@@ -9,7 +9,7 @@ public class CreateUeUseCase(IUeRepository ueRepository)
 {
     public async Task<Ue> ExecuteAsync(string numUe, string intitule)
     {
-        var ue = new Ue{NumUe = numUe, Intitule = intitule};
+        var ue = new Ue{NumeroUe = numUe, Intitule = intitule};
         return await ExecuteAsync(ue);
     }
 
@@ -24,14 +24,14 @@ public class CreateUeUseCase(IUeRepository ueRepository)
     private async Task CheckBusinessRules(Ue ue)
     {
         ArgumentNullException.ThrowIfNull(ue);
-        ArgumentNullException.ThrowIfNull(ue.NumUe);
+        ArgumentNullException.ThrowIfNull(ue.NumeroUe);
         ArgumentNullException.ThrowIfNull(ue.Intitule);
         ArgumentNullException.ThrowIfNull(ueRepository);
         
         // On recherche une UE avec le même numéro
-        List<Ue> existe = await ueRepository.FindByConditionAsync(e=>e.NumUe.Equals(ue.NumUe));
+        List<Ue> existe = await ueRepository.FindByConditionAsync(e=>e.NumeroUe.Equals(ue.NumeroUe));
         
-        if (existe is {Count:>0}) throw new DuplicateNumUeException(ue.NumUe+ " - ce numéro d'UE est déjà affecté");
+        if (existe is {Count:>0}) throw new DuplicateNumUeException(ue.NumeroUe+ " - ce numéro d'UE est déjà affecté");
         if (ue.Intitule.Length < 3) throw new InvalidIntituleUeException(ue.Intitule+ " - L'intitulé d'une UE doit contenir plus de 3 caractères");
     }
 }

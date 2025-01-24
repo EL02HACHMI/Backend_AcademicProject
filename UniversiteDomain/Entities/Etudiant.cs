@@ -13,11 +13,6 @@ public class Etudiant
 
     public override string ToString()
     {
-        return $"ID {Id} : {NumEtud} - {Nom} {Prenom} inscrit en "+ParcoursSuivi;
-    }
-
-    public override string ToString()
-    {
         return $"ID {Id} : {NumEtud} - {Nom} {Prenom} inscrit en "/*+ParcoursSuivi*/;
     }
 }

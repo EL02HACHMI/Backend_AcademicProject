@@ -6,7 +6,7 @@ using UniversiteDomain.UseCases.UeUseCases.Create;
 using Moq;
 
 
-namespace UniversiteTest;
+namespace UniversiteDomainUnitTests;
 
 public class UeUnitTest
 {
@@ -28,7 +28,7 @@ public class UeUnitTest
 
         // Assert
         Assert.That(result, Is.Not.Null);
-        Assert.That(result.NumUe, Is.EqualTo(validNumUe));
+        Assert.That(result.NumeroUe, Is.EqualTo(validNumUe));
         Assert.That(result.Intitule, Is.EqualTo(validIntitule));
 
         mockUeRepository.Verify(repo => repo.CreateAsync(It.IsAny<Ue>()), Times.Once);
@@ -41,7 +41,7 @@ public class UeUnitTest
       //Arrange
         var mockUeRepository = new Mock<IUeRepository>();
         string existingNumUe = "UE123";
-        mockUeRepository.Setup(repo => repo.FindByConditionAsync(e=>e.NumUe.Equals(existingNumUe)))
+        mockUeRepository.Setup(repo => repo.FindByConditionAsync(e=>e.NumeroUe.Equals(existingNumUe)))
             .ReturnsAsync(new List<Ue> { new Ue() });
         var createUeUseCase = new CreateUeUseCase(mockUeRepository.Object);
 
