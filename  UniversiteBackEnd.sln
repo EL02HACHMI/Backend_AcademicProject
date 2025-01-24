@@ -2,6 +2,8 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniversiteDomain", "UniversiteDomain\UniversiteDomain.csproj", "{9DCC97B8-85B9-4597-9B83-6C7BCA7FF7FA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniversiteDomainUnitTests", "UniversiteDomainUnitTests\UniversiteDomainUnitTests.csproj", "{2BFD7086-CCDA-43E4-9704-67ADF783EE93}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +14,9 @@ Global
 		{9DCC97B8-85B9-4597-9B83-6C7BCA7FF7FA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9DCC97B8-85B9-4597-9B83-6C7BCA7FF7FA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9DCC97B8-85B9-4597-9B83-6C7BCA7FF7FA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2BFD7086-CCDA-43E4-9704-67ADF783EE93}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BFD7086-CCDA-43E4-9704-67ADF783EE93}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2BFD7086-CCDA-43E4-9704-67ADF783EE93}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2BFD7086-CCDA-43E4-9704-67ADF783EE93}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
