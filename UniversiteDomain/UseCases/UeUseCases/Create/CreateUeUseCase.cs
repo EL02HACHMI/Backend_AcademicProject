@@ -2,7 +2,6 @@
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.UeExceptions;
 
-
 namespace UniversiteDomain.UseCases.UeUseCases.Create;
 
 public class CreateUeUseCase(IUeRepository ueRepository)
@@ -29,9 +28,9 @@ public class CreateUeUseCase(IUeRepository ueRepository)
         ArgumentNullException.ThrowIfNull(ueRepository);
         
         // On recherche une UE avec le même numéro
-        List<Ue> existe = await ueRepository.FindByConditionAsync(e=>e.NumeroUe.Equals(ue.NumeroUe));
+        List<Ue> existe = await ueRepository.FindByConditionAsync(e=>e.NumeroUe == ue.NumeroUe);
         
-        if (existe is {Count:>0}) throw new DuplicateNumUeException(ue.NumeroUe+ " - ce numéro d'UE est déjà affecté");
+        if (existe.Count > 0) throw new DuplicateNumUeException(ue.NumeroUe+ " - ce numéro d'UE est déjà affecté");
         if (ue.Intitule.Length < 3) throw new InvalidIntituleUeException(ue.Intitule+ " - L'intitulé d'une UE doit contenir plus de 3 caractères");
     }
 }

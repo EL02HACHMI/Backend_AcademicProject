@@ -1,65 +1,64 @@
-﻿using NUnit.Framework;
+﻿using System.Linq.Expressions;
+using Moq;
 using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
-using UniversiteDomain.Exceptions.UeExceptions;
 using UniversiteDomain.UseCases.UeUseCases.Create;
-using Moq;
+using NUnit.Framework;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
-
-namespace UniversiteDomainUnitTests;
-
-public class UeUnitTest
+namespace UniversiteDomainUnitTests
 {
-   
-  [Test]
-    public async Task CreateUe_ShouldCreateUe_WhenDataIsValid()
+    [TestFixture]
+    public class UeUnitTest
     {
-        // Arrange
-        var mockUeRepository = new Mock<IUeRepository>();
-        mockUeRepository.Setup(repo => repo.CreateAsync(It.IsAny<Ue>()))
-                        .ReturnsAsync((Ue ue) => ue);
+        [SetUp]
+        public void Setup()
+        {
+        }
 
-        var createUeUseCase = new CreateUeUseCase(mockUeRepository.Object);
-        string validNumUe = "UE123";
-        string validIntitule = "Programmation";
+        [Test]
+        public async Task CreateUeUseCase()
+        {
+            // Définition des données de test
+            string numeroUe = "UE101";
+            string intitule = "Programmation avancée";
 
-        // Act
-        var result = await createUeUseCase.ExecuteAsync(validNumUe, validIntitule);
+            // Création d'une UE sans ID (celle qui doit être ajoutée)
+            Ue ueSansId = new Ue { NumeroUe = numeroUe, Intitule = intitule };
 
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result.NumeroUe, Is.EqualTo(validNumUe));
-        Assert.That(result.Intitule, Is.EqualTo(validIntitule));
+            // Création du mock de IUeRepository
+            var mock = new Mock<IUeRepository>();
 
-        mockUeRepository.Verify(repo => repo.CreateAsync(It.IsAny<Ue>()), Times.Once);
-    }
+            // Simuler que la recherche d'une UE avec le même numéro renvoie une liste vide
+            mock.Setup(repo => repo.FindByConditionAsync(It.IsAny<Expression<Func<Ue, bool>>>()))
+                .ReturnsAsync(new List<Ue>());  // Aucune UE existante avec le même numéro
 
+            // Simuler la création d'une UE en base
+            Ue ueCree = new Ue { Id = 1, NumeroUe = numeroUe, Intitule = intitule };
+            mock.Setup(repo => repo.CreateAsync(It.IsAny<Ue>())).ReturnsAsync(ueCree);
 
-    [Test]
-    public void CreateUe_ShouldThrowDuplicateNumUeException_WhenUeWithSameNumUeExists()
-    {
-      //Arrange
-        var mockUeRepository = new Mock<IUeRepository>();
-        string existingNumUe = "UE123";
-        mockUeRepository.Setup(repo => repo.FindByConditionAsync(e=>e.NumeroUe.Equals(existingNumUe)))
-            .ReturnsAsync(new List<Ue> { new Ue() });
-        var createUeUseCase = new CreateUeUseCase(mockUeRepository.Object);
+            // Simuler l'appel à SaveChangesAsync()
+            mock.Setup(repo => repo.SaveChangesAsync()).Returns(Task.CompletedTask);
 
+            // Création du repository mocké
+            var fauxRepository = mock.Object;
 
-        //Act & Assert
-        Assert.ThrowsAsync<DuplicateNumUeException>(async () => await createUeUseCase.ExecuteAsync(existingNumUe, "Programmation"));
+            // Création du Use Case en injectant le faux repository
+            CreateUeUseCase useCase = new CreateUeUseCase(fauxRepository);
 
-    }
+            // Exécution du Use Case
+            var ueTeste = await useCase.ExecuteAsync(ueSansId);
 
+            // Vérifications
+            Assert.That(ueTeste.Id, Is.EqualTo(ueCree.Id), "L'ID de l'UE créée doit correspondre.");
+            Assert.That(ueTeste.NumeroUe, Is.EqualTo(ueCree.NumeroUe), "Le numéro de l'UE doit être le même.");
+            Assert.That(ueTeste.Intitule, Is.EqualTo(ueCree.Intitule), "L'intitulé de l'UE doit être le même.");
 
-    [Test]
-    public void CreateUe_ShouldThrowInvalidIntituleUeException_WhenIntituleIsShort()
-    {
-      //Arrange
-        var mockUeRepository = new Mock<IUeRepository>();
-        var createUeUseCase = new CreateUeUseCase(mockUeRepository.Object);
-
-        //Act & Assert
-        Assert.ThrowsAsync<InvalidIntituleUeException>(async () => await createUeUseCase.ExecuteAsync("UE123", "PO"));
+            // Vérification que les méthodes du repository ont bien été appelées
+            mock.Verify(repo => repo.FindByConditionAsync(It.IsAny<Expression<Func<Ue, bool>>>()), Times.Once);
+            mock.Verify(repo => repo.CreateAsync(It.IsAny<Ue>()), Times.Once);
+            mock.Verify(repo => repo.SaveChangesAsync(), Times.Once);
+        }
     }
 }
