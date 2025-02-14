@@ -1,15 +1,24 @@
-﻿namespace UniversiteDomain.DataAdapters.DataAdaptersFactory;
+﻿using UniversiteDomain.Entities;
+
+namespace UniversiteDomain.DataAdapters;
 
 public interface IRepositoryFactory
 {
     IParcoursRepository ParcoursRepository();
     IEtudiantRepository EtudiantRepository();
     IUeRepository UeRepository();
-
-    // Méthodes de gestion de la dadasource
-    // Ce sont des méthodes qui permettent de gérer l'ensemble du data source
-    // comme par exemple tout supprimer ou tout créer
+    INoteRepository NoteRepository();
+    IUniversiteRoleRepository UniversiteRoleRepository();
+    IUniversiteUserRepository UniversiteUserRepository();
+    
+    
+    
+    
+    
+    // Gestion de la base de données
     Task EnsureDeletedAsync();
     Task EnsureCreatedAsync();
     Task SaveChangesAsync();
+    Task<Etudiant> CreateAsync(Etudiant etudiant);
+    
 }

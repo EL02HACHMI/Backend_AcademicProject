@@ -1,8 +1,12 @@
-﻿using UniversiteDomain.DataAdapters.DataAdaptersFactory;
+﻿using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.ParcoursExceptions;
+using UniversiteDomain.Exceptions.EtudiantExceptions;
+using UniversiteDomain.Exceptions.UeExceptions;
 
-namespace UniversiteDomain.UseCases.ParcoursUseCases.EtudiantDansParcours;
+namespace UniversiteDomain.UseCases.ParcoursUseCases.UeDansParcours;
+
+
 
 public class AddEtudiantDansParcoursUseCase(IRepositoryFactory repositoryFactory)
 {
@@ -56,4 +60,9 @@ public class AddEtudiantDansParcoursUseCase(IRepositoryFactory repositoryFactory
         List<Etudiant> inscrit = await repositoryFactory.EtudiantRepository().FindByConditionAsync(e=>e.Id.Equals(idEtudiant) && e.ParcoursSuivi.Id.Equals(idParcours));
         if (inscrit is { Count: > 0 }) throw new DuplicateInscriptionException(idEtudiant+" est déjà inscrit dans le parcours dans le parcours : "+idParcours);     
     }
+    public bool IsAuthorized(string role)
+    {
+        return role.Equals(Roles.Responsable) || role.Equals(Roles.Scolarite);
+    }
+
 }

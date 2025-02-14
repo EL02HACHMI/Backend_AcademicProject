@@ -1,9 +1,9 @@
 ﻿using Moq;
 using UniversiteDomain.DataAdapters;
-using UniversiteDomain.DataAdapters.DataAdaptersFactory;
+using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
-using UniversiteDomain.UseCases.ParcoursUseCases.Create;
-using UniversiteDomain.UseCases.ParcoursUseCases.EtudiantDansParcours;
+using UniversiteDomain.UseCases.ParcoursUseCases.UeDansParcours;
+
 
 namespace UniversiteDomainUnitTests;
 
@@ -41,7 +41,7 @@ public class ParcoursUnitTest
         mockFactory.Setup(facto=>facto.ParcoursRepository()).Returns(mockParcours.Object);
         
         // Création du use case en utilisant le mock comme datasource
-        CreateParcoursUseCase useCase=new CreateParcoursUseCase(mockParcours.Object);
+        CreateParcoursUseCase useCase=new CreateParcoursUseCase(mockFactory.Object);
         
         // Appel du use case
         var parcoursTeste=await useCase.ExecuteAsync(parcoursAvant);
@@ -74,7 +74,7 @@ public class ParcoursUnitTest
         
         List<Parcours> parcoursFinaux = new List<Parcours>();
         Parcours parcoursFinal = parcours;
-        parcoursFinal.Inscrits?.Add(etudiant);
+        parcoursFinal.Inscrits.Add(etudiant);
         parcoursFinaux.Add(parcours);
         
         mockParcours
@@ -101,4 +101,3 @@ public class ParcoursUnitTest
         Assert.That(parcoursTest.Inscrits[0].Id, Is.EqualTo(idEtudiant));
     }
 }
-

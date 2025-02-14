@@ -1,4 +1,5 @@
 ﻿using UniversiteDomain.DataAdapters;
+using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.UeExceptions;
 
@@ -6,9 +7,9 @@ namespace UniversiteDomain.UseCases.UeUseCases.Create;
 
 public class CreateUeUseCase(IUeRepository ueRepository)
 {
-    public async Task<Ue> ExecuteAsync(string numUe, string intitule)
+    public async Task<Ue> ExecuteAsync(string numeroUe, string intitule)
     {
-        var ue = new Ue{NumeroUe = numUe, Intitule = intitule};
+        var ue = new Ue { NumeroUe = numeroUe, Intitule = intitule };
         return await ExecuteAsync(ue);
     }
 
@@ -25,12 +26,19 @@ public class CreateUeUseCase(IUeRepository ueRepository)
         ArgumentNullException.ThrowIfNull(ue);
         ArgumentNullException.ThrowIfNull(ue.NumeroUe);
         ArgumentNullException.ThrowIfNull(ue.Intitule);
-        ArgumentNullException.ThrowIfNull(ueRepository);
-        
-        // On recherche une UE avec le même numéro
-        List<Ue> existe = await ueRepository.FindByConditionAsync(e=>e.NumeroUe == ue.NumeroUe);
-        
-        if (existe.Count > 0) throw new DuplicateNumUeException(ue.NumeroUe+ " - ce numéro d'UE est déjà affecté");
-        if (ue.Intitule.Length < 3) throw new InvalidIntituleUeException(ue.Intitule+ " - L'intitulé d'une UE doit contenir plus de 3 caractères");
+
+        // Vérifier si le numéro UE est unique
+        var existingUe = await ueRepository.FindByConditionAsync(u => u.NumeroUe == ue.NumeroUe);
+        if (existingUe.Count > 0)
+            throw new DuplicateNumUeException(ue.NumeroUe + " - ce numéro est déjà utilisé.");
+
+        // Vérifier que l'intitulé a plus de 3 caractères
+        if (ue.Intitule.Length < 3)
+            throw new InvalidIntituleUeException("L'intitulé de l'UE doit contenir plus de 3 caractères.");
     }
+    public bool IsAuthorized(string role)
+    {
+        return role.Equals(Roles.Responsable) || role.Equals(Roles.Scolarite);
+    }
+
 }
