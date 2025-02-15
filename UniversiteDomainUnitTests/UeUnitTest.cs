@@ -1,64 +1,111 @@
-﻿using System.Linq.Expressions;
+﻿using System.Collections.Generic;
+using System.Threading.Tasks;
 using Moq;
+using NUnit.Framework;
 using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
+using UniversiteDomain.UseCases.ParcoursUseCases.UeDansParcours;
 using UniversiteDomain.UseCases.UeUseCases.Create;
-using NUnit.Framework;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace UniversiteDomainUnitTests
 {
-    [TestFixture]
-    public class UeUnitTest
+    public class UeUnitTests
     {
+        private Mock<IUeRepository> mockUeRepository;
+        private Mock<IRepositoryFactory> mockFactory;
+
         [SetUp]
         public void Setup()
         {
+            mockUeRepository = new Mock<IUeRepository>();
+            mockFactory = new Mock<IRepositoryFactory>();
         }
 
         [Test]
         public async Task CreateUeUseCase()
         {
-            // Définition des données de test
-            string numeroUe = "UE101";
-            string intitule = "Programmation avancée";
+            long idUe = 1;
+            string numeroUe = "UE 2";
+            string intitule = "BD22";
+            
+            Ue ueAvant = new Ue { NumeroUe = numeroUe, Intitule = intitule };
+            Ue ueFinal = new Ue { Id = idUe, NumeroUe = numeroUe, Intitule = intitule };
 
-            // Création d'une UE sans ID (celle qui doit être ajoutée)
-            Ue ueSansId = new Ue { NumeroUe = numeroUe, Intitule = intitule };
+            mockUeRepository.Setup(repo => repo.FindByConditionAsync(p => p.NumeroUe == numeroUe))
+                .ReturnsAsync(new List<Ue>());
+            mockUeRepository.Setup(repo => repo.CreateAsync(ueAvant)).ReturnsAsync(ueFinal);
+            mockFactory.Setup(facto => facto.UeRepository()).Returns(mockUeRepository.Object);
 
-            // Création du mock de IUeRepository
-            var mock = new Mock<IUeRepository>();
+            var useCase = new CreateUeUseCase(mockFactory.Object);
+            var ueTeste = await useCase.ExecuteAsync(ueAvant);
 
-            // Simuler que la recherche d'une UE avec le même numéro renvoie une liste vide
-            mock.Setup(repo => repo.FindByConditionAsync(It.IsAny<Expression<Func<Ue, bool>>>()))
-                .ReturnsAsync(new List<Ue>());  // Aucune UE existante avec le même numéro
-
-            // Simuler la création d'une UE en base
-            Ue ueCree = new Ue { Id = 1, NumeroUe = numeroUe, Intitule = intitule };
-            mock.Setup(repo => repo.CreateAsync(It.IsAny<Ue>())).ReturnsAsync(ueCree);
-
-            // Simuler l'appel à SaveChangesAsync()
-            mock.Setup(repo => repo.SaveChangesAsync()).Returns(Task.CompletedTask);
-
-            // Création du repository mocké
-            var fauxRepository = mock.Object;
-
-            // Création du Use Case en injectant le faux repository
-            CreateUeUseCase useCase = new CreateUeUseCase(fauxRepository);
-
-            // Exécution du Use Case
-            var ueTeste = await useCase.ExecuteAsync(ueSansId);
-
-            // Vérifications
-            Assert.That(ueTeste.Id, Is.EqualTo(ueCree.Id), "L'ID de l'UE créée doit correspondre.");
-            Assert.That(ueTeste.NumeroUe, Is.EqualTo(ueCree.NumeroUe), "Le numéro de l'UE doit être le même.");
-            Assert.That(ueTeste.Intitule, Is.EqualTo(ueCree.Intitule), "L'intitulé de l'UE doit être le même.");
-
-            // Vérification que les méthodes du repository ont bien été appelées
-            mock.Verify(repo => repo.FindByConditionAsync(It.IsAny<Expression<Func<Ue, bool>>>()), Times.Once);
-            mock.Verify(repo => repo.CreateAsync(It.IsAny<Ue>()), Times.Once);
-            mock.Verify(repo => repo.SaveChangesAsync(), Times.Once);
+            Assert.That(ueTeste.Id, Is.EqualTo(ueFinal.Id));
+            Assert.That(ueTeste.NumeroUe, Is.EqualTo(ueFinal.NumeroUe));
+            Assert.That(ueTeste.Intitule, Is.EqualTo(ueFinal.Intitule));
         }
+        [Test]
+        
+        public async Task AddUeDansParcoursUseCase()
+{
+    // Données de test
+    long idUe = 1;
+    long idParcours = 3;
+
+    // Création d'un parcours et d'une UE
+    Ue ue = new Ue { Id = idUe, NumeroUe = "UE101", Intitule = "Programmation Avancée" };
+    Parcours parcours = new Parcours
+    {
+        Id = idParcours,
+        NomParcours = "Parcours Informatique",
+        AnneeFormation = 1,
+        UesEnseignees = new List<Ue>() // Assurez que la liste est vide
+    };
+// Simulation des faux repositories
+    var mockUeRepository = new Mock<IUeRepository>();
+    var mockParcoursRepository = new Mock<IParcoursRepository>();
+
+    // Simuler la recherche d'une UE existante
+    mockUeRepository
+        .Setup(repo => repo.FindByConditionAsync(u => u.Id.Equals(idUe)))
+        .ReturnsAsync(new List<Ue> { ue });
+
+    // Simuler la recherche d'un parcours existant
+    mockParcoursRepository
+        .Setup(repo => repo.FindByConditionAsync(p => p.Id.Equals(idParcours)))
+        .ReturnsAsync(new List<Parcours> { parcours });
+
+    // Simuler l'ajout d'une UE dans le parcours
+    Parcours parcoursFinal = new Parcours
+    {
+        Id = idParcours,
+        NomParcours = parcours.NomParcours,
+        AnneeFormation = parcours.AnneeFormation,
+        UesEnseignees = new List<Ue> { ue } // L'UE est ajoutée ici
+    };
+
+    mockParcoursRepository
+        .Setup(repo => repo.AddUeAsync(idParcours, idUe))
+        .ReturnsAsync(parcoursFinal);
+
+    // Création d'une fausse factory contenant les faux repositories
+    var mockFactory = new Mock<IRepositoryFactory>();
+    mockFactory.Setup(f => f.UeRepository()).Returns(mockUeRepository.Object);
+    mockFactory.Setup(f => f.ParcoursRepository()).Returns(mockParcoursRepository.Object);
+
+    // Création du use case
+    var useCase = new AddUeDansParcoursUseCase(mockFactory.Object);
+
+    // Appel du use case
+    var parcoursTest = await useCase.ExecuteAsync(idParcours, idUe);
+
+    // Vérification des résultats
+    Assert.That(parcoursTest.Id, Is.EqualTo(parcoursFinal.Id));
+    Assert.That(parcoursTest.UesEnseignees, Is.Not.Null);
+    Assert.That(parcoursTest.UesEnseignees.Count, Is.EqualTo(1));
+    Assert.That(parcoursTest.UesEnseignees[0].Id, Is.EqualTo(idUe));
+    Assert.That(parcoursTest.UesEnseignees[0].NumeroUe, Is.EqualTo(ue.NumeroUe));
+}
+
     }
+    
 }

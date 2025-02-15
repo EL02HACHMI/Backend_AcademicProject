@@ -1,12 +1,22 @@
-﻿using UniversiteDomain.DataAdapters;
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.UeExceptions;
 
 namespace UniversiteDomain.UseCases.UeUseCases.Create;
 
-public class CreateUeUseCase(IUeRepository ueRepository)
+public class CreateUeUseCase
 {
+    private readonly IRepositoryFactory repositoryFactory;
+
+    public CreateUeUseCase(IRepositoryFactory repositoryFactory)
+    {
+        ArgumentNullException.ThrowIfNull(repositoryFactory);
+        this.repositoryFactory = repositoryFactory;
+    }
+
     public async Task<Ue> ExecuteAsync(string numeroUe, string intitule)
     {
         var ue = new Ue { NumeroUe = numeroUe, Intitule = intitule };
@@ -16,9 +26,9 @@ public class CreateUeUseCase(IUeRepository ueRepository)
     public async Task<Ue> ExecuteAsync(Ue ue)
     {
         await CheckBusinessRules(ue);
-        Ue newUe = await ueRepository.CreateAsync(ue);
-        await ueRepository.SaveChangesAsync();
-        return newUe;
+        Ue createdUe = await repositoryFactory.UeRepository().CreateAsync(ue);
+        await repositoryFactory.UeRepository().SaveChangesAsync();
+        return createdUe;
     }
 
     private async Task CheckBusinessRules(Ue ue)
@@ -27,18 +37,12 @@ public class CreateUeUseCase(IUeRepository ueRepository)
         ArgumentNullException.ThrowIfNull(ue.NumeroUe);
         ArgumentNullException.ThrowIfNull(ue.Intitule);
 
-        // Vérifier si le numéro UE est unique
-        var existingUe = await ueRepository.FindByConditionAsync(u => u.NumeroUe == ue.NumeroUe);
-        if (existingUe.Count > 0)
-            throw new DuplicateNumUeException(ue.NumeroUe + " - ce numéro est déjà utilisé.");
-
-        // Vérifier que l'intitulé a plus de 3 caractères
-        if (ue.Intitule.Length < 3)
-            throw new InvalidIntituleUeException("L'intitulé de l'UE doit contenir plus de 3 caractères.");
+        var existe = await repositoryFactory.UeRepository().FindByConditionAsync(p => p.NumeroUe.Equals(ue.NumeroUe)) ?? new List<Ue>();
+        if (existe.Any()) 
+            throw new DuplicateNumUeException($"{ue.NumeroUe} - Cette UE existe déjà.");
     }
     public bool IsAuthorized(string role)
     {
         return role.Equals(Roles.Responsable) || role.Equals(Roles.Scolarite);
     }
-
 }

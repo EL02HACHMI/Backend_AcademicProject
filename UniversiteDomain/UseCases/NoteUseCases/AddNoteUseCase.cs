@@ -1,48 +1,72 @@
 ﻿using UniversiteDomain.DataAdapters;
+
 using UniversiteDomain.Entities;
 using UniversiteDomain.Exceptions.EtudiantExceptions;
+using UniversiteDomain.Exceptions.NoteException;
 using UniversiteDomain.Exceptions.NoteExceptions;
 using UniversiteDomain.Exceptions.ParcoursExceptions;
 using UniversiteDomain.Exceptions.UeExceptions;
-
-namespace UniversiteDomain.UseCases.NoteUseCases;
-
-public class AddNoteUseCase(INoteRepository noteRepository, IEtudiantRepository etudiantRepository, IUeRepository ueRepository)
+namespace UniversiteDomain.UseCases.NoteUseCases.Create;
+public class AddNoteUseCase(IRepositoryFactory _repositoryFactory)
 {
+    
+
     public async Task<Note> ExecuteAsync(long etudiantId, long ueId, float valeur)
     {
-        // Vérification des entrées
-        if (valeur < 0 || valeur > 20)
-            throw new InvalidNoteException("La note doit être comprise entre 0 et 20");
+        // Vérifications des règles métier
+        await CheckBusinessRules(etudiantId, ueId, valeur);
 
-        // Vérification de l'existence de l'étudiant et de l'UE
-        var etudiant = await etudiantRepository.FindAsync(etudiantId);
-        var ue = await ueRepository.FindAsync(ueId);
+        // Création de la note
+        var note = new Note
+        {
+            EtudiantId = etudiantId,
+            UeId = ueId,
+            Valeur = valeur
+        };
 
-        if (etudiant == null) throw new EtudiantNotFoundException($"Étudiant {etudiantId} introuvable.");
-        if (ue == null) throw new UeNotFoundException($"UE {ueId} introuvable.");
+        // Sauvegarde de la note dans le repository
+        var createdNote = await _repositoryFactory.NoteRepository().CreateAsync(note);
+        await _repositoryFactory.NoteRepository().SaveChangesAsync();
 
-        // Vérification de l'inscription de l'étudiant au parcours de l'UE
-        if (etudiant.ParcoursSuivi == null || !etudiant.ParcoursSuivi.UesEnseignees.Contains(ue))
-            throw new InvalidNoteException("L'étudiant ne peut pas être noté pour une UE hors de son parcours.");
-
-        // Vérification si une note existe déjà
-        var existingNote = await noteRepository.FindByEtudiantAndUeAsync(etudiantId, ueId);
-        if (existingNote != null)
-            throw new DuplicateNoteException($"L'étudiant {etudiantId} a déjà une note dans l'UE {ueId}.");
-
-        // Création et enregistrement de la nouvelle note
-        var note = new Note { Valeur = valeur, Etudiant = etudiant, Ue = ue };
-        note.CheckBusinessRules();
-
-        await noteRepository.CreateAsync(note);
-        await noteRepository.SaveChangesAsync();
-
-        return note;
+        return createdNote;
     }
-    public bool IsAuthorized(string role)
+
+    private async Task CheckBusinessRules(long etudiantId, long ueId, float valeur)
     {
-        return role.Equals(Roles.Responsable) || role.Equals(Roles.Scolarite);
-    }
+        // Vérification des paramètres
+        ArgumentNullException.ThrowIfNull(etudiantId, nameof(etudiantId));
+        ArgumentNullException.ThrowIfNull(ueId, nameof(ueId));
 
+        if (valeur < 0 || valeur > 20)
+        {
+            throw new InvalidNoteException($"La valeur de la note doit être comprise entre 0 et 20. Valeur actuelle : {valeur}");
+        }
+
+        // Vérification que l'étudiant existe
+        var etudiant = await _repositoryFactory.EtudiantRepository().FindAsync(etudiantId);
+        if (etudiant == null)
+        {
+            throw new EtudiantNotFoundException($"Étudiant avec l'ID {etudiantId} introuvable.");
+        }
+
+        // Vérification que l'UE existe
+        var ue = await _repositoryFactory.UeRepository().FindAsync(ueId);
+        if (ue == null)
+        {
+            throw new UeNotFoundException($"UE avec l'ID {ueId} introuvable.");
+        }
+
+        // Vérification qu'une note n'existe pas déjà pour cet étudiant dans cette UE
+        var existingNotes = await _repositoryFactory.NoteRepository().FindByConditionAsync(n => n.EtudiantId == etudiantId && n.UeId == ueId);
+        if (existingNotes.Any())
+        {
+            throw new DuplicateNoteForUeException($"Une note existe déjà pour l'étudiant (ID: {etudiantId}) dans l'UE (ID: {ueId}).");
+        }
+
+        // Vérification que l'UE est enseignée dans le parcours de l'étudiant
+        if (etudiant.ParcoursSuivi == null || etudiant.ParcoursSuivi.UesEnseignees.All(u => u.Id != ueId))
+        {
+            throw new InvalidOperationException($"L'UE (ID: {ueId}) n'est pas enseignée dans le parcours de l'étudiant (ID: {etudiantId}).");
+        }
+    }
 }

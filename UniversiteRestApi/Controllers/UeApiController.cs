@@ -6,10 +6,9 @@ using UniversiteDomain.Dtos;
 using UniversiteDomain.Entities;
 using UniversiteDomain.UseCases.UeUseCases.Create;
 using UniversiteDomain.UseCases.UeUseCases.Get;
-
+using UniversiteDomain.UseCases.UeUseCases.Update;
 using UniversiteDomain.UseCases.UeUseCases.Delete;
 using UniversiteDomain.UseCases.SecurityUseCases.Get;
-using UniversiteDomain.UseCases.UeUseCases.Update;
 
 namespace UniversiteRestApi.Controllers
 {

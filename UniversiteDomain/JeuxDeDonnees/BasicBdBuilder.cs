@@ -1,11 +1,11 @@
-﻿using UniversiteDomain.DataAdapters;
+﻿using Université_Domain.UseCases.EtudiantUseCases.Create;
+using UniversiteDomain.DataAdapters;
 using UniversiteDomain.Entities;
-using UniversiteDomain.UseCases.EtudiantUseCases.Create;
-using UniversiteDomain.UseCases.NoteUseCases;
+using UniversiteDomain.UseCases.NoteUseCases.Create;
 using UniversiteDomain.UseCases.ParcoursUseCases.UeDansParcours;
-using UniversiteDomain.UseCases.UeUseCases.Create;
+using UniversiteDomain.UseCases.SecurityUseCases;
 using UniversiteDomain.UseCases.SecurityUseCases.Create;
-
+using UniversiteDomain.UseCases.UeUseCases.Create;
 
 namespace UniversiteDomain.JeuxDeDonnees;
 
@@ -113,171 +113,49 @@ public class BasicBdBuilder(IRepositoryFactory repositoryFactory) : BdBuilder(re
     }
     protected override async Task BuildEtudiantsAsync()
     {
-        var etudiantRepo = repositoryFactory.EtudiantRepository();
-    
-        foreach (Etudiant etudiant in _etudiants)
+        foreach (Etudiant e in _etudiants)
         {
-            var existe = await etudiantRepo.FindByConditionAsync(e => e.Email == etudiant.Email);
-            if (existe.Count == 0)
-            {
-                await new CreateEtudiantUseCase(etudiantRepo).ExecuteAsync(etudiant);
-            }
+            await new CreateEtudiantUseCase(repositoryFactory).ExecuteAsync(e);
         }
     }
-
-
     protected override async Task BuildParcoursAsync()
     {
-        var parcoursRepo = repositoryFactory.ParcoursRepository();
-
         foreach (Parcours parcours in _parcours)
         {
-            var parcoursExistant = await parcoursRepo.FindByConditionAsync(p => p.NomParcours == parcours.NomParcours);
-
-            if (parcoursExistant.Count == 0) 
-            {
-                try
-                {
-                    await new CreateParcoursUseCase(repositoryFactory).ExecuteAsync(parcours);
-                    Console.WriteLine($"✅ Parcours {parcours.NomParcours} créé !");
-                
-                    // ⚠️ Rafraîchir le contexte pour éviter les erreurs
-                    parcoursExistant = await parcoursRepo.FindByConditionAsync(p => p.NomParcours == parcours.NomParcours);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"⚠️ Erreur lors de la création du parcours {parcours.NomParcours} : {ex.Message}");
-                }
-            }
-            else
-            {
-                Console.WriteLine($"ℹ️ Le parcours {parcours.NomParcours} existe déjà.");
-            }
+            await new CreateParcoursUseCase(repositoryFactory).ExecuteAsync(parcours);
         }
     }
-
-
-
-
-
-
-
     protected override async Task BuildUesAsync()
     {
-        var ueRepo = repositoryFactory.UeRepository();
-    
         foreach (Ue ue in _ues)
         {
-            var existe = await ueRepo.FindByConditionAsync(u => u.NumeroUe == ue.NumeroUe);
-            if (existe.Count == 0)
-            {
-                await new CreateUeUseCase(ueRepo).ExecuteAsync(ue);
-            }
+            await new CreateUeUseCase(repositoryFactory).ExecuteAsync(ue);
         }
     }
-
-
 
     protected override async Task InscrireEtudiantsAsync()
     {
-        var etudiantRepo = repositoryFactory.EtudiantRepository();
-        var parcoursRepo = repositoryFactory.ParcoursRepository();
-
         foreach (Inscription i in _inscriptions)
         {
-            var etudiant = await etudiantRepo.FindAsync(i.EtudiantId);
-            var parcours = await parcoursRepo.FindAsync(i.ParcoursId);
-
-            if (etudiant == null)
-            {
-                Console.WriteLine($"❌ ERREUR : L'étudiant {i.EtudiantId} n'existe pas !");
-                continue; // ⚠️ Passe à l'itération suivante
-            }
-
-            if (parcours == null)
-            {
-                Console.WriteLine($"❌ ERREUR : Le parcours {i.ParcoursId} n'existe pas !");
-                continue;
-            }
-
-            if (etudiant.ParcoursSuivi == null)
-            {
-                await new AddEtudiantDansParcoursUseCase(repositoryFactory).ExecuteAsync(i.ParcoursId, i.EtudiantId);
-                Console.WriteLine($"✅ Etudiant {etudiant.Nom} inscrit au parcours {parcours.NomParcours}");
-            }
-            else
-            {
-                Console.WriteLine($"ℹ️ L'étudiant {etudiant.Nom} est déjà inscrit à un parcours.");
-            }
+            await new AddEtudiantDansParcoursUseCase(repositoryFactory).ExecuteAsync(i.ParcoursId,i.EtudiantId);
         }
     }
-
-
-
-
-
     protected override async Task BuildMaquetteAsync()
     {
-        var ueRepo = repositoryFactory.UeRepository();
-        var parcoursRepo = repositoryFactory.ParcoursRepository();
-
-        foreach (UeDansParcours u in _maquette)
+        foreach(UeDansParcours u in _maquette)
         {
-            var parcours = await parcoursRepo.FindAsync(u.ParcoursId);
-            var ue = await ueRepo.FindAsync(u.UeId);
-
-            if (parcours == null)
-            {
-                Console.WriteLine($"❌ ERREUR : Parcours {u.ParcoursId} introuvable !");
-                continue; // ⚠️ Passe à l'itération suivante
-            }
-
-            if (ue == null)
-            {
-                Console.WriteLine($"❌ ERREUR : UE {u.UeId} introuvable !");
-                continue;
-            }
-
-            if (!parcours.UesEnseignees.Contains(ue))
-            {
-                await new AddUeDansParcoursUseCase(repositoryFactory).ExecuteAsync(u.ParcoursId, u.UeId);
-                Console.WriteLine($"✅ UE {ue.NumeroUe} ajoutée au parcours {parcours.NomParcours}");
-            }
+            await new AddUeDansParcoursUseCase(repositoryFactory).ExecuteAsync(u.ParcoursId, u.UeId);
         }
     }
-
-
-
-
-
 
     protected override async Task NoterAsync()
     {
-        var noteRepo = repositoryFactory.NoteRepository();
-        var ueRepo = repositoryFactory.UeRepository();
-        var etudiantRepo = repositoryFactory.EtudiantRepository();
-
-        foreach (var note in _notes)
+        foreach( var note in _notes)
         {
-            var existe = await noteRepo.FindByEtudiantAndUeAsync(note.EtudiantId, note.UeId);
-            var etudiant = await etudiantRepo.FindAsync(note.EtudiantId);
-            var ue = await ueRepo.FindAsync(note.UeId);
-
-            if (existe == null && etudiant != null && ue != null)
-            {
-                if (etudiant.ParcoursSuivi?.UesEnseignees.Contains(ue) == true)
-                {
-                    await new AddNoteUseCase(noteRepo, etudiantRepo, ueRepo)
-                        .ExecuteAsync(note.EtudiantId, note.UeId, note.Valeur);
-                    Console.WriteLine($"✅ Note ajoutée pour {etudiant.Nom} ({note.Valeur}/20) en {ue.Intitule}");
-                }
-                else
-                {
-                    Console.WriteLine($"🚨 ERREUR : {etudiant.Nom} n'est pas inscrit à l'UE {ue.Intitule} !");
-                }
-            }
+            await new AddNoteUseCase(repositoryFactory).ExecuteAsync(note.EtudiantId,note.UeId, note.Valeur);
         }
     }
+    
     protected override async Task BuildRolesAsync()
     {
         // Création des rôles dans la table aspnetroles
