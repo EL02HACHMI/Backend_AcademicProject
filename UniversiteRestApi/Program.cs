@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using UniversiteDomain.DataAdapters;
 
 using UniversiteDomain.JeuxDeDonnees;
+using UniversiteDomain.UseCases;
 using UniversiteDomain.UseCases.ParcoursUseCases.Delete;
 using UniversiteDomain.UseCases.ParcoursUseCases.Get;
 using UniversiteDomain.UseCases.ParcoursUseCases.Update;
@@ -13,6 +14,7 @@ using UniversiteDomain.UseCases.UeUseCases.Get;
 using UniversiteDomain.UseCases.UeUseCases.Update;
 using UniversiteEFDataProvider.Data;
 using UniversiteEFDataProvider.Entities;
+using UniversiteEFDataProvider.Repositories;
 using UniversiteEFDataProvider.RepositoryFactories;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,9 +35,13 @@ String connectionString = builder.Configuration.GetConnectionString("MySqlConnec
 // Création du contexte de la base de données en utilisant la connexion MySql que l'on vient de définir
 // Ce contexte est rajouté dans les services de l'application, toujours prêt à être utilisé par injection de dépendances
 builder.Services.AddDbContext<UniversiteDbContext>(options =>options.UseMySQL(connectionString));
-// La factory est rajoutée dans les services de l'application, toujours prête à être utilisée par injection de dépendances
-builder.Services.AddScoped<IRepositoryFactory, RepositoryFactory>();
 
+// Enregistrement des services de la BD et des Repositories
+builder.Services.AddScoped<IRepositoryFactory, RepositoryFactory>();
+builder.Services.AddScoped<IEtudiantRepository, EtudiantRepository>();
+builder.Services.AddScoped<IUeRepository, UeRepository>();
+builder.Services.AddScoped<IParcoursRepository, ParcoursRepository>();
+builder.Services.AddScoped<INoteRepository, NoteRepository>();
 // Enregistrement des UseCases pour Parcours
 builder.Services.AddScoped<CreateParcoursUseCase>();  // Ajout de cette ligne
 builder.Services.AddScoped<DeleteParcoursUseCase>();
@@ -46,6 +52,11 @@ builder.Services.AddScoped<CreateUeUseCase>();
 builder.Services.AddScoped<GetUeUseCase>();
 builder.Services.AddScoped<UpdateUeUseCase>();
 builder.Services.AddScoped<DeleteUeUseCase>();
+
+builder.Services.AddScoped<GenerateCsvForUeNotesUseCase>();
+builder.Services.AddScoped<UploadCsvForUeNotesUseCase>();
+builder.Services.AddScoped<ValidationUseCase>();
+
 builder.Services.AddAuthorization();
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
     .AddCookie(IdentityConstants.ApplicationScheme)
@@ -72,6 +83,10 @@ app.MapControllers();
 // Commentez les deux lignes ci-dessous pour désactiver Swagger (en production par exemple)
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseCors(policy =>
+    policy.AllowAnyOrigin()
+        .AllowAnyMethod()
+        .AllowAnyHeader());
 
 app.UseAuthorization();
 // Ajoute les points d'entrée dans l'API pour s'authentifier, se connecter et se déconnecter

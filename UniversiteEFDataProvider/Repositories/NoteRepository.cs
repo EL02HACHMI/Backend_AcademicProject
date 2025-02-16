@@ -45,5 +45,22 @@ public class NoteRepository(UniversiteDbContext context) : Repository<Note>(cont
         return await Context.Notes!
             .FirstOrDefaultAsync(n => n.EtudiantId == etudiantId && n.UeId == ueId);
     }
+    
+    public async Task SaveOrUpdateAsync(Note note)
+    {
+        var existingNote = await context.Notes
+            .FirstOrDefaultAsync(n => n.EtudiantId == note.EtudiantId && n.UeId == note.UeId);
+
+        if (existingNote != null)
+        {
+            existingNote.Valeur = note.Valeur;
+        }
+        else
+        {
+            await context.Notes.AddAsync(note);
+        }
+        await context.SaveChangesAsync();
+    }
+
 
 }
