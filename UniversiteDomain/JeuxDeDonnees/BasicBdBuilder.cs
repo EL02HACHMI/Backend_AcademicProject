@@ -11,7 +11,7 @@ namespace UniversiteDomain.JeuxDeDonnees;
 
 public class BasicBdBuilder(IRepositoryFactory repositoryFactory) : BdBuilder(repositoryFactory)
 {
-    private readonly string Password = "Miage2025#";
+    private readonly string Password = "REPLACE_WITH_YOUR_PASSWORD";
 
     private readonly Etudiant[] _etudiants =
     [
